@@ -222,7 +222,9 @@ cv.addEventListener('pointerdown',e=>{ try{cv.setPointerCapture(e.pointerId)}cat
 cv.addEventListener('pointermove',e=>courts.forEach(c=>c.move(e)));
 cv.addEventListener('pointerup',e=>courts.forEach(c=>c.upp(e))); cv.addEventListener('pointercancel',e=>courts.forEach(c=>c.upp(e,true)));
 cv.addEventListener('touchmove',e=>e.preventDefault(),{passive:false}); document.addEventListener('gesturestart',e=>e.preventDefault());
-addEventListener('resize',layout); layout();
+/* redraw at once, so folding or unfolding never shows an empty court */
+function paintAll(){ const act=courts.slice(0,duo?2:1); if(duo){gl.setScissor(0,0,innerWidth,innerHeight);gl.setClearColor(COL.ink);gl.clear()} for(const c of act)c.draw(performance.now()/1000) }
+addEventListener('resize',()=>{document.querySelectorAll('.pop').forEach(e=>e.remove());layout();paintAll()}); layout();
 
 let last=performance.now(), acc=0, demo=0;
 function frame(){ requestAnimationFrame(frame); const now=performance.now(),dt=Math.min(.05,(now-last)/1000); last=now; acc+=dt; const act=courts.slice(0,duo?2:1);
@@ -230,7 +232,6 @@ function frame(){ requestAnimationFrame(frame); const now=performance.now(),dt=M
   if(mode==='menu'&&!duo){ demo-=dt; const c=courts[0]; if(demo<0&&c.ready&&c.ready.born>.7){ demo=2.6; const h=c.toScreen(tmp.set(0,RY,HZ)),o=c.toScreen(c.ready.home); const mute=sound; sound=false; c.shoot(c.ready,h.x-o.x,h.y-o.y,1500); sound=mute } }
   if(mode==='play'&&started){ const was=Math.ceil(act[0].left); for(const c of act)c.left-=dt; const s=Math.ceil(act[0].left); if(s!==was&&s>=0){ for(const c of act)c.paint(); if(s<=5&&s>0)sfx.tick() }
     if(act[0].left<=0){ over+=dt; for(const c of act)if(c.ready&&!c.ready.fly){c.scene.remove(c.ready.m);c.balls=c.balls.filter(b=>b!==c.ready);c.ready=null;c.ptr=null} if(over>1.7)finish() } }
-  if(duo){gl.setScissor(0,0,innerWidth,innerHeight);gl.setClearColor(COL.ink);gl.clear()}
-  for(const c of act)c.draw(now/1000); }
+  paintAll(); }
 frame();
 </script></body></html>
